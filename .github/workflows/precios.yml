@@ -1,0 +1,27 @@
+name: precios
+on:
+  schedule:
+    - cron: '47 18 * * 1-5'   # después del cierre de Londres
+    - cron: '23 22 * * 1-5'   # después del cierre de Bogotá y Nueva York
+    - cron: '41 5 * * 2-6'    # repaso, por si algo falló
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [precios.py, .github/workflows/precios.yml]
+permissions:
+  contents: write
+concurrency: precios
+jobs:
+  precios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 precios.py
+      - run: |
+          git add precios.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Cierres del $(TZ=America/Bogota date +%F)"
+          git push
