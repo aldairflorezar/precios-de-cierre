@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [precios.py, .github/workflows/precios.yml]
+    paths: [precios.py, inflacion.py, .github/workflows/precios.yml]
 permissions:
   contents: write
 concurrency: precios
@@ -17,11 +17,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      - run: python3 inflacion.py   # se publica una vez al mes; casi siempre dice «Al día»
+        continue-on-error: true
       - run: python3 precios.py
+        id: precios
+        continue-on-error: true
       - run: |
-          git add precios.json
+          git add precios.json inflacion.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Cierres del $(TZ=America/Bogota date +%F)"
           git push
+      - run: exit 1
+        if: steps.precios.outcome == 'failure'
