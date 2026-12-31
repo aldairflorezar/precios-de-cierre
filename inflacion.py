@@ -1,7 +1,7 @@
 """Lee la inflación oficial (IPC, total nacional) en el anexo de Excel que publica el DANE y escribe inflacion.json.
 
 Si el DANE no responde o el archivo cambia de forma, conserva lo que ya había.
-Uso: python3 inflacion.py
+Uso: python3 inflacion.py [--revisa]   (--revisa lee el DANE aunque ya esté al día)
 """
 import datetime
 import json
@@ -69,7 +69,7 @@ def main():
     o = json.loads(ARCHIVO.read_text(encoding='utf8')) if ARCHIVO.exists() else {'a': {}, 'u': None}
     hoy = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))).date()
     ult = (hoy.year - (hoy.month == 1), (hoy.month - 2) % 12 + 1)     # el mes que acaba de terminar
-    if o['u'] and o['u']['m'] == '%d-%02d' % ult and str(ult[0] - 1) in o['a']:
+    if '--revisa' not in sys.argv and o['u'] and o['u']['m'] == '%d-%02d' % ult and str(ult[0] - 1) in o['a']:
         return print('Al día.')
     antes = json.dumps(o)
     a, m = ult
@@ -87,7 +87,7 @@ def main():
         o['a'].update(lee(b, ya, 12))
     assert o['u'] and o['a'], 'El DANE no respondió como se esperaba.'
     if json.dumps(o) == antes:
-        return print('Sin cambios.')
+        return print('Sin cambios. Leído del DANE:', o['u'])
     o = {'a': dict(sorted(o['a'].items())), 'u': o['u']}
     ARCHIVO.write_text(json.dumps(o, separators=(',', ':')) + '\n', encoding='utf8')
     print('Inflación:', o['u'], 'años cerrados hasta', max(o['a']))

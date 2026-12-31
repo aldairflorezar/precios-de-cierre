@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: python3 inflacion.py   # se publica una vez al mes; casi siempre dice «Al día»
+      - run: python3 inflacion.py ${{ github.event_name != 'schedule' && '--revisa' || '' }}   # se publica una vez al mes; casi siempre dice «Al día»
         continue-on-error: true
       - run: python3 precios.py
         id: precios
